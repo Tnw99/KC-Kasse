@@ -895,9 +895,62 @@ function whatsAppText(){
   return kopfzeile+"\n\nEssen nicht vergessen\n\n"+bloecke.join("\n\n");
 }
 
-function sheetWhatsApp(){
-  const txt=whatsAppText();
+/* Zweite Ausgabe: nach Kategorien (5er-Spiel, Bier-Runden, Shot-Runden, ...) statt pro Person. */
+function kategorieText(){
+  const gesamtListe=(items)=>{
+    const c={}; items.forEach(e=>{ c[e.getraenk]=(c[e.getraenk]||0)+(e.anzahl||1); });
+    return Object.keys(c).sort((a,b)=>c[b]-c[a]||a.localeCompare(b,"de")).map(g=>`${c[g]} ${g}`).join(", ");
+  };
+  /* Fasst aufeinanderfolgende Einträge einer Runde zusammen. Eine neue Runde beginnt,
+     sobald sich spielinfo/Getränk ändert oder ein Trinker zum zweiten Mal auftaucht. */
+  const runden=(pred)=>{
+    const out=[]; let cur=null;
+    data.eintraege.forEach(e=>{
+      if(!pred(e)) { cur=null; return; }
+      if(cur && cur.spielinfo===e.spielinfo && cur.getraenk===e.getraenk && !cur.trinker.has(e.trinkt)){
+        cur.trinker.add(e.trinkt); cur.n+=e.anzahl||1;
+      } else {
+        cur={spielinfo:e.spielinfo, getraenk:e.getraenk, trinker:new Set([e.trinkt]), n:e.anzahl||1};
+        out.push(cur);
+      }
+    });
+    return out;
+  };
+  const bloecke=[];
+
+  if(data.fuenferSpiel.length){
+    const zeilen=data.fuenferSpiel.map((f,i)=>
+      `${i+1}. ${f.getraenk}, zahlt ${f.bezahlt||"?"}${f.trinkt?` (trinkt ${f.trinkt})`:""}`);
+    bloecke.push("5er-Spiel:\n"+zeilen.join("\n")+"\nGesamt: "+gesamtListe(data.fuenferSpiel));
+  }
+
+  bloecke.push("Bier-Runden:\n"+bierRundenCount());
+
+  const shotR=runden(e=>e.spielinfo&&e.spielinfo.startsWith("Alle 9"));
+  if(shotR.length){
+    const zeilen=shotR.map((r,i)=>{ const m=r.spielinfo.match(/\((.*)\)/); return `${i+1}. ${r.getraenk}${m?` (${m[1]})`:""}`; });
+    bloecke.push("Shot-Runden:\n"+zeilen.join("\n"));
+  }
+
+  const ausgR=runden(e=>e.spielinfo&&e.spielinfo.startsWith("Runde von "));
+  if(ausgR.length){
+    const zeilen=ausgR.map((r,i)=>`${i+1}. ${r.getraenk} (${r.spielinfo.slice(10)})`);
+    bloecke.push("Ausgegebene Runden:\n"+zeilen.join("\n"));
+  }
+
+  const hs=data.eintraege.filter(e=>e.spielinfo==="HoSchnaWa");
+  if(hs.length) bloecke.push("HoSchnaWa:\nGesamt: "+gesamtListe(hs));
+
+  return "Kegelabend nach Kategorien:\n\n"+bloecke.join("\n\n");
+}
+
+let waMode="person";
+function sheetWhatsApp(mode){
+  waMode=mode||waMode;
+  const txt=waMode==="kat"?kategorieText():whatsAppText();
+  const b=(k,l)=>`<button class="${waMode===k?'on':''}" onclick="sheetWhatsApp('${k}')">${l}</button>`;
   openSheet(head("💬 Zusammenfassung")+`
+    <div class="toggle" style="margin-bottom:12px">${b('person','Pro Person')}${b('kat','Nach Kategorie')}</div>
     <textarea id="waText" style="width:100%; min-height:300px; background:var(--bg2); color:var(--chalk);
       border:1px solid var(--line); border-radius:12px; padding:12px; font-family:inherit; font-size:.92rem;
       line-height:1.5; resize:vertical">${esc(txt)}</textarea>
@@ -907,7 +960,7 @@ function sheetWhatsApp(){
     </div>
     <p class="hint">Text lässt sich vorher direkt hier bearbeiten. „Teilen" öffnet die App-Auswahl deines Handys.</p>`, true);
 }
-function waVal(){ const t=document.getElementById("waText"); return t?t.value:whatsAppText(); }
+function waVal(){ const t=document.getElementById("waText"); return t?t.value:(waMode==="kat"?kategorieText():whatsAppText()); }
 function waCopy(){
   const txt=waVal();
   const ok=()=>toast("Text kopiert");
