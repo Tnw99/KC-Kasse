@@ -29,9 +29,9 @@
   }
   header{
     padding:calc(env(safe-area-inset-top) + 14px) 18px 12px;
-    display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--line);
+    display:flex; align-items:center; gap:8px; border-bottom:1px solid var(--line);
   }
-  header .brand{font-weight:700; letter-spacing:.5px; font-size:1.1rem; flex:1}
+  header .brand{min-width:0; overflow:hidden; white-space:nowrap; font-weight:700; letter-spacing:.5px; font-size:1.1rem; flex:1}
   header .brand small{color:var(--dim); font-weight:500; letter-spacing:.5px; font-size:.7rem; display:block; margin-top:2px}
   header .sum{color:var(--amber); font-weight:700; font-size:1.15rem; white-space:nowrap}
   .iconbtn{
@@ -162,24 +162,6 @@
   nav button svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   nav button.on{color:var(--amber)}
 
-  /* HoSchnaWa-Tabelle */
-  .hstable{width:100%; border-collapse:collapse; margin-top:6px}
-  .hstable th{font-size:.66rem; color:var(--dim); font-weight:700; text-transform:uppercase;
-    letter-spacing:.04em; padding:0 2px 6px; text-align:center}
-  .hstable th.nm{text-align:left; padding-left:2px}
-  .hstable td{padding:3px 2px; border-top:1px solid var(--line)}
-  .hstable td.nm{font-weight:700; font-size:.86rem; max-width:78px; overflow:hidden;
-    text-overflow:ellipsis; white-space:nowrap}
-  .hstable input.w{width:100%; min-width:0; background:var(--bg2); border:1px solid var(--line);
-    border-radius:8px; color:var(--chalk); font-family:inherit; font-size:.9rem; font-weight:700;
-    text-align:center; padding:7px 0; -moz-appearance:textfield}
-  .hstable input.w::-webkit-outer-spin-button,.hstable input.w::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-  .hstable input.w:focus{outline:none; border-color:var(--amber)}
-  .hstable td.calc{text-align:center; font-size:.78rem; color:var(--dim); font-weight:700; white-space:nowrap}
-  .hstable td.res{text-align:center; font-size:1.05rem; font-weight:800; color:var(--amber)}
-  .hstable select.sh{width:100%; min-width:0; background:var(--bg2); border:1px solid var(--line);
-    border-radius:8px; color:var(--chalk); font-family:inherit; font-size:.78rem; padding:7px 4px}
-  .hswrap{overflow-x:auto; -webkit-overflow-scrolling:touch}
 
   /* sheet */
   .overlay{position:fixed; inset:0; background:rgba(0,0,0,.5); display:none; align-items:flex-end; z-index:50}
@@ -209,6 +191,21 @@
   .toast.show{opacity:1}
   svg.t line{stroke:var(--chalk); stroke-width:2.4; stroke-linecap:round}
   svg.t line.cross{stroke:var(--amber)}
+
+  /* Aufklappbare Bereiche */
+  .klapp{background:var(--bg2); border:1px solid var(--line); border-radius:var(--r); margin-bottom:12px}
+  .klapp summary{list-style:none; cursor:pointer; padding:15px 16px; font-weight:700; display:flex; align-items:center; gap:8px}
+  .klapp summary::-webkit-details-marker{display:none}
+  .klapp summary::after{content:"›"; margin-left:auto; color:var(--dim); font-size:1.3rem; line-height:1; transition:transform .15s}
+  .klapp[open] summary::after{transform:rotate(90deg)}
+  .klapp .kinhalt{padding:0 14px 14px}
+  .klapp .item{background:var(--bg3)}
+  .kzahl{color:var(--dim); font-weight:600; font-size:.88rem}
+  /* Website-Abgleich */
+  .syncbtn{background:none; border:1px solid var(--line); color:var(--dim); border-radius:999px; padding:0 11px; min-height:34px;
+    font:600 .75rem inherit; font-family:inherit; display:flex; align-items:center; gap:6px; white-space:nowrap}
+  .syncbtn i{width:8px; height:8px; border-radius:50%; background:var(--dim)}
+  .syncbtn.ok i{background:var(--green)} .syncbtn.warten i{background:var(--amber)} .syncbtn.fehler i{background:var(--red)}
 
   /* Auflösung / Reveal */
   .revealoverlay{position:fixed; inset:0; z-index:100; display:none;
@@ -286,6 +283,7 @@
 <header>
   <div class="brand">Kegeldeckel<small>KC Pegelbrüder</small></div>
   <div class="sum" id="headsum">0,00 €</div>
+  <button class="syncbtn" id="syncBtn" onclick="sheetSync()" aria-label="Website-Abgleich"><i></i><span></span></button>
   <button class="iconbtn" id="undoBtn" onclick="undo()">↩︎</button>
 </header>
 
@@ -293,7 +291,7 @@
 
 <div id="savewarn" style="display:none; position:fixed; top:calc(env(safe-area-inset-top) + 68px); left:16px; right:16px; z-index:70;
   background:#5c2a20; border:1px solid var(--red); color:var(--chalk); border-radius:12px; padding:10px 14px; font-size:.85rem; font-weight:600">
-  ⚠️ Speichern fehlgeschlagen! Bitte sofort im Setup „Abend exportieren" nutzen, um nichts zu verlieren.
+  ⚠️ Speichern fehlgeschlagen! Bitte sofort unter Setup → Daten „Abend exportieren" nutzen, um nichts zu verlieren.
 </div>
 
 <nav>
@@ -301,12 +299,8 @@
     <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aktionen</button>
   <button data-v="fuenfer" onclick="setView('fuenfer')">
     <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="15.5" cy="8.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="8.5" cy="15.5" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/></svg>5er</button>
-  <button data-v="hoschnawa" onclick="setView('hoschnawa')">
-    <svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9.2l-4.2 3.8 1.2 5.8L12 16l-5 2.8 1.2-5.8L4 9.2l5.8-.6z"/></svg>HoSchnaWa</button>
   <button data-v="kasse" onclick="setView('kasse')">
     <svg viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 10h18M7 15h4"/></svg>Kasse</button>
-  <button data-v="log" onclick="setView('log')">
-    <svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Log</button>
   <button data-v="setup" onclick="setView('setup')">
     <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Setup</button>
 </nav>
@@ -343,6 +337,7 @@ let data=load();
 let view="aktionen";
 let undoStack=[]; // [{entryIds:[], fuenferId?}]
 
+function neuerAbendKey(){ return Date.now().toString(36)+"-"+uid()+uid(); }
 /* Ergänzt fehlende Gast-Regeln in älteren Speicherständen (Standard: alles wie bei Mitgliedern) */
 function migrGast(o){
   if(!o.gastRegeln || typeof o.gastRegeln!=="object") o.gastRegeln={};
@@ -354,15 +349,18 @@ function migrGast(o){
   if(!Array.isArray(o.anwesend)) o.anwesend=(o.personen||[]).slice();
   else o.anwesend=o.anwesend.filter(n=>(o.personen||[]).includes(n));
   if(typeof o.ohnePreise!=="boolean") o.ohnePreise=false;
-  if(!o.hoschnawa || typeof o.hoschnawa!=="object") o.hoschnawa={};
-  if(!Array.isArray(o.hoschnawaRunden)) o.hoschnawaRunden=[];
+  delete o.hoschnawa; // Tabelle des früheren HoSchnaWa-Tabs
+  if(!Array.isArray(o.hoschnawaRunden)) o.hoschnawaRunden=[]; // alte Würfe bleiben erhalten
+  // Kennung des Abends: daran erkennt die Website, welcher Abend aktualisiert wird
+  if(!o.abendKey) o.abendKey=neuerAbendKey();
+  if(o.abendDatum===undefined) o.abendDatum=null; // null = Datum aus dem ersten Eintrag
   return o;
 }
 function seed(){
   return {
     personen:["Jerry","Luiz","Mats","Flo"], gaeste:[], avatars:{}, bierKasse:3,
     gastRegeln:{ eigene:false, freibier:3, frei:[] },
-    anwesend:["Jerry","Luiz","Mats","Flo"], ohnePreise:false, hoschnawa:{}, hoschnawaRunden:[],
+    anwesend:["Jerry","Luiz","Mats","Flo"], ohnePreise:false, hoschnawaRunden:[], abendKey:neuerAbendKey(), abendDatum:null,
     getraenke:[
       {name:"Jägermeister",preis:2.00,vol:35,ml:20},{name:"Klopfer",preis:1.50,vol:15,ml:20},{name:"Tequila",preis:2.50,vol:38,ml:20},
       {name:"Vodka",preis:2.00,vol:40,ml:20},{name:"Obstler",preis:1.80,vol:40,ml:20},{name:"Ouzo",preis:2.20,vol:37,ml:20},
@@ -440,6 +438,7 @@ function saveWarn(on){
   if(el) el.style.display=on?"block":"none";
 }
 function save(){
+  syncAnstossen();
   const json=JSON.stringify(data);
   let ok=false;
   try{
@@ -565,7 +564,6 @@ function undo(){
   const a=undoStack.pop(); if(!a) return;
   if(a.entryIds) data.eintraege=data.eintraege.filter(e=>!a.entryIds.includes(e.id));
   if(a.fuenferId) data.fuenferSpiel=data.fuenferSpiel.filter(f=>f.id!==a.fuenferId);
-  if(a.hsRundeId) data.hoschnawaRunden=data.hoschnawaRunden.filter(r=>r.id!==a.hsRundeId);
   save(); render(); toast("Rückgängig");
 }
 
@@ -647,7 +645,22 @@ function render(){
   document.getElementById("undoBtn").disabled=undoStack.length===0;
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.v===view));
   const m=document.getElementById("main");
-  m.innerHTML = view==="aktionen"?vAktionen(): view==="fuenfer"?vFuenfer(): view==="hoschnawa"?vHoschnawa(): view==="kasse"?vKasse(): view==="log"?vLog(): vSetup();
+  m.innerHTML = view==="aktionen"?vAktionen(): view==="fuenfer"?vFuenfer(): view==="kasse"?vKasse(): vSetup();
+  syncAnzeige();
+}
+
+/* Aufklappbare Bereiche: merkt sich, was offen ist, auch wenn neu gezeichnet wird */
+const auf={};
+function klapp(key,titel,inhalt){
+  return `<details class="klapp" ${auf[key]?"open":""} ontoggle="auf['${key}']=this.open"><summary>${titel}</summary><div class="kinhalt">${inhalt}</div></details>`;
+}
+/* Liegt der letzte Eintrag lange zurück, wurde vermutlich nur vergessen, den alten Abend abzuschließen */
+function neuerAbendHinweis(){
+  const letzte=data.eintraege.reduce((m,e)=>Math.max(m,new Date(e.timestamp).getTime()||0),0);
+  if(!letzte || Date.now()-letzte<14*3600*1000) return "";
+  const tag=new Date(letzte).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+  return `<div class="scard" style="border-color:var(--amber);margin-bottom:14px"><div class="sh"><span>Noch der Abend vom ${tag}</span></div>
+    <button class="btn full" style="margin-top:8px" onclick="resetAbend()">Neuen Abend starten</button></div>`;
 }
 
 function vAktionen(){
@@ -656,115 +669,18 @@ function vAktionen(){
   const chips=data.personen.map((p,i)=>
     `<button class="gasttog ${istDa(p)?'on':''}" style="margin:0 6px 6px 0" onclick="toggleDa(${i})">${istDa(p)?'✓ ':''}${esc(p)}</button>`
   ).join("");
+  // Vor dem ersten Eintrag aufgeklappt, danach platzsparend zu
+  if(auf.da===undefined) auf.da=!data.eintraege.length;
   return `
-    <h2>Wer ist da?</h2>
-    <div style="margin-bottom:4px">${chips}</div>
-    <p class="hint" style="margin-bottom:16px">${da} von ${data.personen.length} da. Runden gelten nur für Angehakte. Wer später kommt, einfach dann anhaken – die Freibiere sammelt jede/r unabhängig ab dem ersten eigenen Bier.</p>
+    ${neuerAbendHinweis()}
+    ${klapp("da",`Wer ist da? <span class="kzahl">${da} von ${data.personen.length}</span>`,chips)}
     <div class="grid">
       <button class="abtn" onclick="sheetShot()"><span class="ic">🥃</span>Shot-Runde</button>
       <button class="abtn" onclick="sheetBier()"><span class="ic">🍺</span>Bier-Runde</button>
       <button class="abtn" onclick="sheetRunde()"><span class="ic">🎁</span>Runde ausgeben</button>
       <button class="abtn" onclick="sheetFuenfer()"><span class="ic">🎲</span>5er-Spiel</button>
       <button class="abtn wide accent" onclick="sheetEinzel()"><span class="ic">✏️</span>Einzelnes Getränk</button>
-    </div>
-    <p class="hint" style="margin-top:14px">Shot-Runde: der Starter (Alle 9) geht auf die Kasse, alle anderen zahlen selbst.
-    Bier-Runde: die ersten ${data.bierKasse} Bier pro Person zahlt die Kasse, danach selbst.
-    Runde: zahlt komplett der Ausgebende.</p>`;
-}
-
-/* ---------- HoSchnaWa ----------
-   Jede/r wirft 3-mal. Summe / 5, kaufmännisch gerundet = Anzahl Shots, die die Person
-   bestellt und trinkt. Die laufende Tabelle liegt in data.hoschnawa und wird beim
-   Verbuchen geleert. */
-function hsRow(name){
-  const r=data.hoschnawa[name];
-  return (r && typeof r==="object") ? r : {w:[null,null,null], shot:""};
-}
-function hsSumme(name){
-  const w=hsRow(name).w;
-  return w.reduce((s,x)=>s+(x==null||x===""?0:Number(x)),0);
-}
-function hsHatWuerfe(name){ return hsRow(name).w.some(x=>x!=null && x!==""); }
-function hsShots(name){ return hsHatWuerfe(name) ? Math.round(hsSumme(name)/5) : 0; }
-function hsSetWurf(name, idx, v){
-  const r=hsRow(name);
-  const n=v===""?null:Math.max(0,Math.min(9,parseInt(v)||0));
-  r.w[idx]=n; data.hoschnawa[name]=r; save();
-  // Nur die betroffene Zeile aktualisieren, damit die Tastatur offen bleibt
-  hsUpdateRow(name);
-}
-function hsSetShot(name, v){ const r=hsRow(name); r.shot=v; data.hoschnawa[name]=r; save(); }
-function hsUpdateRow(name){
-  const id="hs_"+btoa(unescape(encodeURIComponent(name))).replace(/=/g,"");
-  const c=document.getElementById(id+"_calc"), s=document.getElementById(id+"_res");
-  const t=document.getElementById("hsTotal");
-  if(c) c.textContent=hsHatWuerfe(name)?`${hsSumme(name)} / 5 = ${(hsSumme(name)/5).toFixed(1)}`:"–";
-  if(s) s.textContent=hsHatWuerfe(name)?hsShots(name):"–";
-  if(t) t.textContent=hsGesamtShots();
-}
-function hsGesamtShots(){ return data.personen.reduce((s,p)=>s+hsShots(p),0); }
-function hsReset(){
-  askConfirm("Tabelle leeren? Die Würfe und Shot-Auswahl gehen verloren.", ()=>{
-    data.hoschnawa={}; save(); render(); toast("Tabelle geleert");
-  }, "Leeren");
-}
-function hsVerbuchen(){
-  const offen=data.personen.filter(p=>hsShots(p)>0 && !hsRow(p).shot);
-  if(offen.length) return toast(`Shot fehlt bei: ${offen.join(", ")}`);
-  const eintraege=[];
-  data.personen.forEach(p=>{
-    const n=hsShots(p), shot=hsRow(p).shot;
-    if(n>0 && shot) eintraege.push({getraenk:shot, trinkt:p, bezahlt:p, anzahl:n, spielinfo:"HoSchnaWa"});
-  });
-  // Alle Würfe (auch von Personen mit 0 Shots) bleiben für die Statistik erhalten
-  const spieler=data.personen.filter(hsHatWuerfe).map(p=>({name:p, w:hsRow(p).w.slice(), shots:hsShots(p), shot:hsRow(p).shot||null}));
-  if(!spieler.length) return toast("Nichts zu verbuchen");
-  const gesamt=eintraege.reduce((s,e)=>s+e.anzahl,0);
-  const frage=eintraege.length
-    ? `${gesamt} Shot${gesamt===1?"":"s"} für ${eintraege.length} Person${eintraege.length===1?"":"en"} verbuchen?`
-    : "Keine Shots fällig – nur die Würfe speichern?";
-  askConfirm(frage, ()=>{
-    const runde={id:uid(), timestamp:new Date().toISOString(), spieler};
-    data.hoschnawaRunden.push(runde);
-    pushEntries(eintraege, {hsRundeId:runde.id});
-    data.hoschnawa={}; save(); render();
-    toast(`${gesamt} Shots verbucht`);
-  }, "Verbuchen");
-}
-function vHoschnawa(){
-  if(!data.personen.length) return `<div class="empty">Erst Personen im Setup-Tab anlegen.</div>`;
-  const wer=aktivePersonen();
-  if(!wer.length) return `<div class="empty">Niemand als anwesend markiert. Im Aktionen-Tab anhaken.</div>`;
-  const rows=wer.map(p=>{
-    const r=hsRow(p);
-    const id="hs_"+btoa(unescape(encodeURIComponent(p))).replace(/=/g,"");
-    const esc2=p.replace(/'/g,"\\'");
-    const felder=[0,1,2].map(i=>
-      `<td><input class="w" type="number" inputmode="numeric" min="0" max="9" placeholder="–"
-        value="${r.w[i]==null?"":r.w[i]}" onchange="hsSetWurf('${esc2}',${i},this.value)"></td>`).join("");
-    const opts=data.getraenke.map(g=>g.name).sort((a,b)=>a.localeCompare(b,"de",{sensitivity:"base"}))
-      .map(n=>`<option${r.shot===n?" selected":""}>${esc(n)}</option>`).join("");
-    return `<tr>
-      <td class="nm">${esc(p)}</td>
-      ${felder}
-      <td class="calc" id="${id}_calc">${hsHatWuerfe(p)?`${hsSumme(p)} / 5 = ${(hsSumme(p)/5).toFixed(1)}`:"–"}</td>
-      <td class="res" id="${id}_res">${hsHatWuerfe(p)?hsShots(p):"–"}</td>
-      <td><select class="sh" onchange="hsSetShot('${esc2}',this.value)">
-        <option value=""${r.shot?"":" selected"}>Shot …</option>${opts}</select></td>
-    </tr>`;
-  }).join("");
-  return `
-    <h2>HoSchnaWa</h2>
-    <div class="hswrap"><table class="hstable">
-      <thead><tr><th class="nm">Name</th><th>1.</th><th>2.</th><th>3.</th><th>Summe / 5</th><th>Shots</th><th>Getränk</th></tr></thead>
-      <tbody>${rows}</tbody>
-    </table></div>
-    <div class="grand" style="margin-top:14px"><div><b>Shots gesamt</b></div><span class="v" id="hsTotal">${hsGesamtShots()}</span></div>
-    <div class="stack" style="margin-top:12px">
-      <button class="btn full" onclick="hsVerbuchen()">✅ Shots verbuchen</button>
-      <button class="btn full ghost" onclick="hsReset()">🗑️ Tabelle leeren</button>
-    </div>
-    <p class="hint">Jede/r wirft 3-mal. Die Summe geteilt durch 5 – gerundet – ergibt die Anzahl Shots, die die Person bestellt und trinkt. Verbucht wird auf die Person selbst mit dem Vermerk „HoSchnaWa“.</p>`;
+    </div>`;
 }
 
 function vFuenfer(){
@@ -820,9 +736,14 @@ function renderKasseLines(items){
   });
   return {tot:r2(tot), lines};
 }
+let kasseTeil="abr";
+function setKasseTeil(t){ kasseTeil=t; render(); }
 function vKasse(){
   if(!data.eintraege.length) return `<div class="empty">Noch nichts getrunken.</div>`;
-  let html=`<button class="btn full" style="margin-bottom:8px;background:linear-gradient(90deg,#e6b24a,#d98a44);color:#1a1108" onclick="sheetRanking('anz')">📊 Auswertung</button>`;
+  const b=(k,l)=>`<button class="${kasseTeil===k?'on':''}" onclick="setKasseTeil('${k}')">${l}</button>`;
+  const teil=`<div class="toggle" style="margin-bottom:12px">${b("abr","Abrechnung")}${b("log","Verlauf")}</div>`;
+  if(kasseTeil==="log") return teil+vLog();
+  let html=teil+`<button class="btn full" style="margin-bottom:8px;background:linear-gradient(90deg,#e6b24a,#d98a44);color:#1a1108" onclick="sheetRanking('anz')">📊 Auswertung</button>`;
   html+=`<button class="btn full ghost" style="margin-bottom:16px" onclick="sheetWhatsApp()">💬 WhatsApp-Zusammenfassung</button>`;
 
   const gAnz=data.eintraege.reduce((a,e)=>a+e.anzahl,0);
@@ -1105,42 +1026,45 @@ function vSetup(){
       <span class="name">${esc(p)}${isGast(p)?' <span class="gastbadge">Gast</span>':''}</span>
       <button class="gasttog ${isGast(p)?'on':''}" onclick="toggleGast(${i})">Gast</button>
       <button class="del" onclick="delPerson(${i})">×</button></div>`).join("")||`<p class="hint">Keine Personen.</p>`;
-  const drinks=data.getraenke.map((g,i)=>{
+  const drinks=getraenkeAZ().map(g=>{
+    const i=data.getraenke.indexOf(g);
     const meta=[ohnePreise()?"":fmt(g.preis), (g.vol?g.vol+"%vol":""), (g.ml?g.ml+" ml":"")].filter(Boolean).join(" · ");
     return `<div class="item" onclick="sheetDrink(${i})">
       <div class="grow"><div class="name">${esc(g.name)}</div><div class="dmeta">${meta}</div></div>
       <span class="editarrow">›</span></div>`;
   }).join("")||`<p class="hint">Keine Getränke.</p>`;
   return `
-    <h2>Personen</h2>${persons}
-    <div class="add"><input id="npName" placeholder="Neue Person" autocomplete="off"><button class="btn" onclick="addPerson()">+</button></div>
-    <p class="hint">Tipp „Gast" markiert Personen, die nicht fest dabei sind. Auf den Kreis tippen, um ein Gesicht/Foto hochzuladen (erscheint bei der Auflösung).</p>
-    <h2>Getränke &amp; Preise</h2>${drinks}
-    <button class="btn full" style="margin-top:6px" onclick="sheetDrink(-1)">+ Getränk hinzufügen</button>
-    <p class="hint">Getränk antippen zum Bearbeiten. %vol und ml sind optional – nur nötig für die Alkohol-Rangliste.</p>
-    <h2>Regeln</h2>
-    <div class="toggle" style="margin-bottom:10px">
-      <button class="${!ohnePreise()?'on':''}" onclick="setOhnePreise(false)">Mit Preisen</button>
-      <button class="${ohnePreise()?'on':''}" onclick="setOhnePreise(true)">Nur Anzahlen</button>
+    <div class="stack" style="margin-bottom:16px">
+      <button class="btn full" onclick="resetAbend()">Neuen Abend starten</button>
+      <button class="btn full ghost" onclick="sheetSync()">Website-Abgleich · ${syncStatus().text}</button>
     </div>
-    <p class="hint" style="margin-bottom:14px">„Nur Anzahlen" blendet alle Geldbeträge aus – gezählt wird dann nur noch, wer wie viel getrunken hat. Die Preise bleiben gespeichert und kommen beim Zurückschalten wieder.</p>
-    <div class="item">
-      <span class="name">Freibier je Person (Kasse)</span>
-      <input class="price" type="number" inputmode="numeric" min="0" step="1" value="${data.bierKasse}" onchange="setBierKasse(this.value)">
-      <span class="unit">Bier</span>
-    </div>
-    <p class="hint">Bei einer Bier-Runde zahlt die Kasse pro Person so viele Bier, ab dann zahlt jede/r selbst. Standard: 3.</p>
-    <h2>Einstellungen für Gäste</h2>
-    ${gastSettings()}
-    <h2>Daten</h2>
-    <div class="stack">
-      <button class="btn ghost" onclick="exportData()">Abend exportieren (JSON)</button>
-      <label class="btn ghost" style="text-align:center">Import (JSON)<input type="file" accept="application/json,.json" style="display:none" onchange="importData(this)"></label>
-      <button class="btn ghost" onclick="sheetBackups()">Automatische Sicherungen ansehen</button>
-      <button class="btn danger" onclick="resetAbend()">Abend zurücksetzen</button>
-    </div>
-    <p class="hint">Die App sichert jede Änderung doppelt (localStorage + IndexedDB) und legt täglich automatisch ein Backup an (letzte 7 Tage). „Abend zurücksetzen" löscht alle Einträge &amp; 5er-Shots — Personen und Preise bleiben.</p>`;
+    ${klapp("personen",`Personen <span class="kzahl">${data.personen.length}</span>`,`${persons}
+      <div class="add"><input id="npName" placeholder="Neue Person" autocomplete="off"><button class="btn" onclick="addPerson()">+</button></div>
+      <p class="hint">Auf den Kreis tippen, um ein Foto für die Auflösung zu wählen. Fotos bleiben auf dem Handy.</p>`)}
+    ${klapp("getraenke",`Getränke &amp; Preise <span class="kzahl">${data.getraenke.length}</span>`,`
+      <button class="btn full" style="margin-bottom:8px" onclick="sheetDrink(-1)">+ Getränk hinzufügen</button>${drinks}`)}
+    ${klapp("regeln","Regeln",`
+      <div class="toggle" style="margin-bottom:10px">
+        <button class="${!ohnePreise()?'on':''}" onclick="setOhnePreise(false)">Mit Preisen</button>
+        <button class="${ohnePreise()?'on':''}" onclick="setOhnePreise(true)">Nur Anzahlen</button>
+      </div>
+      <div class="item">
+        <span class="name">Freibier je Person</span>
+        <input class="price" type="number" inputmode="numeric" min="0" step="1" value="${data.bierKasse}" onchange="setBierKasse(this.value)">
+        <span class="unit">Bier</span>
+      </div>
+      <h2>Gäste</h2>
+      ${gastSettings()}`)}
+    ${klapp("daten","Daten &amp; Sicherungen",`
+      <div class="stack">
+        <button class="btn ghost" onclick="exportData()">Abend exportieren (JSON)</button>
+        <label class="btn ghost" style="text-align:center">Import (JSON)<input type="file" accept="application/json,.json" style="display:none" onchange="importData(this)"></label>
+        <button class="btn ghost" onclick="sheetBackups()">Automatische Sicherungen ansehen</button>
+      </div>
+      <p class="hint">Jede Änderung wird doppelt gespeichert, dazu ein Backup pro Tag (letzte 7 Tage).</p>`)}`;
 }
+/* Getränke alphabetisch (nur für die Anzeige, die gespeicherte Reihenfolge bleibt) */
+function getraenkeAZ(){ return data.getraenke.slice().sort((a,b)=>a.name.localeCompare(b.name,"de",{sensitivity:"base"})); }
 function sheetDrink(i){
   const g=i>=0?data.getraenke[i]:{name:"",preis:"",vol:"",ml:""};
   openSheet(head(i>=0?"Getränk bearbeiten":"Neues Getränk")+`
@@ -1190,6 +1114,7 @@ function restoreBackup(key){
     let s; try{ s=JSON.parse(json); if(!s.personen||!s.getraenke) throw 0; }catch(e){ toast("Sicherung nicht lesbar"); return; }
     const label=key==="pre-change"?"Stand vor letztem Zurücksetzen/Import":"Sicherung vom "+String(key).slice(7);
     askConfirm(`${label} laden? Der aktuelle Stand wird ersetzt.`, ()=>{
+      if(!abendAufheben(s.abendKey)) return;
       s.eintraege=s.eintraege||[]; s.fuenferSpiel=s.fuenferSpiel||[]; s.gaeste=s.gaeste||[]; s.avatars=s.avatars||{}; if(s.bierKasse==null) s.bierKasse=3; migrGast(s);
       s.eintraege.forEach(e=>{if(!e.id)e.id=uid();}); s.fuenferSpiel.forEach(x=>{if(!x.id)x.id=uid();});
       data=s; undoStack=[]; save(); render(); closeSheet(); toast("Sicherung geladen");
@@ -1201,7 +1126,7 @@ function restoreBackup(key){
 function opts(list){ return list.map(x=>`<option>${esc(x)}</option>`).join(""); }
 function personOpts(){ return opts(data.personen); }
 function daOpts(){ const a=aktivePersonen(); return opts(a.length?a:data.personen); }
-function getraenkOpts(){ return opts(data.getraenke.map(g=>g.name).sort((a,b)=>a.localeCompare(b,"de",{sensitivity:"base"}))); }
+function getraenkOpts(){ return opts(getraenkeAZ().map(g=>g.name)); }
 function openSheet(html, full){ const s=document.getElementById("sheet"); s.innerHTML=`<div class="bar"></div>`+html; s.classList.toggle("full", !!full); document.getElementById("overlay").classList.add("on"); }
 function closeSheet(){ document.getElementById("overlay").classList.remove("on"); }
 function head(title){ return `<div class="sh-head"><span class="t">${title}</span><button onclick="closeSheet()">Fertig</button></div>`; }
@@ -1281,7 +1206,7 @@ function gastSettings(){
     return toggle+`<p class="hint">Gäste werden aktuell genau wie feste Mitglieder abgerechnet${anzGaeste?` (${anzGaeste} als Gast markiert)`:""}.</p>`;
   }
   const frei=Array.isArray(g.frei)?g.frei:[];
-  const chips=data.getraenke.map(d=>
+  const chips=getraenkeAZ().map(d=>
     `<button class="gasttog ${frei.includes(d.name)?'on':''}" style="margin:0 6px 6px 0" onclick="toggleGastFrei('${d.name.replace(/'/g,"\\'")}')">${esc(d.name)}</button>`
   ).join("");
   return toggle+`
@@ -1304,7 +1229,16 @@ function toggleGastFrei(name){
   if(g.frei.includes(name)) g.frei=g.frei.filter(x=>x!==name); else g.frei.push(name);
   save(); render(); toast(g.frei.includes(name)?`${name} für Gäste frei`:`${name} nicht mehr frei`);
 }
-function resetAbend(){ askConfirm("Alle Einträge & 5er-Shots dieses Abends löschen?", ()=>{ idbPut("pre-change",JSON.stringify(data)); data.eintraege=[]; data.fuenferSpiel=[]; data.hoschnawa={}; data.hoschnawaRunden=[]; data.anwesend=data.personen.slice(); undoStack=[]; save(); render(); toast("Abend zurückgesetzt"); }, "Zurücksetzen"); }
+function resetAbend(){
+  const offen=syncEingerichtet() && brauchtSync();
+  askConfirm("Neuen Abend starten? Alle Einträge des bisherigen Abends werden aus der App gelöscht."+(offen?" Er ist noch nicht auf der Website und wird automatisch nachgereicht.":""), ()=>{
+    if(!abendAufheben()) return;
+    idbPut("pre-change",JSON.stringify(data));
+    data.eintraege=[]; data.fuenferSpiel=[]; data.hoschnawaRunden=[]; data.anwesend=data.personen.slice();
+    data.abendKey=neuerAbendKey(); data.abendDatum=null;
+    undoStack=[]; auf.da=true; save(); setView("aktionen"); toast("Neuer Abend gestartet");
+  }, "Starten");
+}
 
 /* ---------- Export / Import ---------- */
 function exportData(){
@@ -1322,6 +1256,7 @@ function importData(input){
       if(!imp.personen||!imp.getraenke) throw 0;
     }catch(e){ toast("Datei konnte nicht gelesen werden"); input.value=""; return; }
     askConfirm("Import überschreibt den aktuellen Abend. Fortfahren?", ()=>{
+      if(!abendAufheben(imp.abendKey)) return;
       idbPut("pre-change",JSON.stringify(data));
       imp.eintraege=imp.eintraege||[]; imp.fuenferSpiel=imp.fuenferSpiel||[]; imp.gaeste=imp.gaeste||[]; imp.avatars=imp.avatars||{}; if(imp.bierKasse==null) imp.bierKasse=3; migrGast(imp);
       imp.eintraege.forEach(e=>{if(!e.id)e.id=uid();}); imp.fuenferSpiel.forEach(x=>{if(!x.id)x.id=uid();});
@@ -1330,6 +1265,284 @@ function importData(input){
     input.value="";
   };
   r.readAsText(f); input.value="";
+}
+
+/* ---------- Website-Abgleich ----------
+   Jede Änderung geht nach kurzer Pause an die Website (Supabase). Ohne Netz passiert nichts
+   Schlimmes: Der Abend bleibt auf dem Handy und wird übertragen, sobald wieder Netz da ist.
+   Es wird immer der komplette Abend geschickt, die Datenbank ersetzt ihn in einem Schritt.
+   Der Schlüssel hier ist der öffentliche Anon-Key (steht auch in der Website). Schreiben
+   darf nur, wer eingeloggt ist. */
+const SB_URL="https://fmdjqhvzmfcnjuzyojxn.supabase.co";
+const SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZtZGpxaHZ6bWZjbmp1enlvanhuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQwODkwODcsImV4cCI6MjA4OTY2NTA4N30.wpkY9ZEmkd5ZgHMRR6P4bLPrihUdj4QxuZtFhtBBFaw";
+const SYNC_KEY="kcSync", AUSGANG_KEY="kcAusgang";
+
+/* sync: Login + was zuletzt übertragen wurde. ausgang: abgeschlossene Abende, die noch raus müssen */
+let sync=Object.assign({session:null, email:"", stand:null, ersetzen:null}, leseJson(SYNC_KEY)||{});
+let ausgang=leseJson(AUSGANG_KEY)||[];
+let syncLaeuft=false, syncNochmal=false, syncTimer=null, syncFehler="", mitgliederListe=null;
+
+function leseJson(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function syncSichern(){ try{ localStorage.setItem(SYNC_KEY,JSON.stringify(sync)); }catch(e){} }
+function ausgangSichern(){
+  const j=JSON.stringify(ausgang); let ok=false;
+  try{ localStorage.setItem(AUSGANG_KEY,j); ok=localStorage.getItem(AUSGANG_KEY)===j; }catch(e){}
+  idbPut("ausgang",j);
+  return ok;
+}
+function syncEingerichtet(){ return !!sync.email; }
+
+/* ---- Abend in das Format der Website bringen ---- */
+function abendDatum(){
+  if(data.abendDatum) return data.abendDatum;
+  const z=[...data.eintraege,...data.hoschnawaRunden].map(e=>new Date(e.timestamp)).filter(d=>!isNaN(d)).sort((a,b)=>a-b)[0];
+  const d=z?new Date(z):new Date();
+  if(d.getHours()<6) d.setDate(d.getDate()-1); // nach Mitternacht zählt noch zum Vortag
+  const p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+function artVon(s){
+  s=s||"";
+  if(s.startsWith("Bier-Runde")) return "bier-runde";
+  if(s.startsWith("Alle 9")) return "shot-runde";
+  if(s.startsWith("Runde von")) return "runde";
+  if(s==="5er-Spiel") return "5er";
+  if(s==="HoSchnaWa") return "hoschnawa";
+  return "einzel";
+}
+function typVon(g){
+  if(!g) return "sonstiges";
+  if(g.name.trim().toLowerCase()==="bier") return "bier";
+  return g.vol>0&&g.ml>0&&g.ml<=40?"shot":"sonstiges";
+}
+function abendPaket(){
+  const zahler=effPayers(), aktiv=new Set();
+  const eintraege=data.eintraege.map(e=>{
+    const g=drinkOf(e.getraenk), z=zahler[e.id], art=artVon(e.spielinfo);
+    if(e.trinkt) aktiv.add(e.trinkt);
+    if(e.bezahlt&&e.bezahlt!=="KASSE") aktiv.add(e.bezahlt);
+    const f=art==="5er"?data.fuenferSpiel.find(x=>x.eintragId===e.id):null;
+    return {zeitpunkt:e.timestamp||null, getraenk:e.getraenk, typ:typVon(g), anzahl:e.anzahl||1,
+      preis:ohnePreise()?0:(g?g.preis:0), alkohol_g:Math.round(alkOf(e.getraenk)*10)/10,
+      trinkt:e.trinkt||null, zahlt:z&&z!=="KASSE"?z:null, zahlt_kasse:z==="KASSE",
+      spiel:e.spielinfo||null, art, bestellt:art==="5er"?!!(f&&f.bestellt):null};
+  });
+  const wuerfe=[];
+  data.hoschnawaRunden.forEach((r,i)=>r.spieler.forEach(s=>{
+    aktiv.add(s.name);
+    const w=s.w.map(x=>x==null||x===""?null:Number(x));
+    wuerfe.push({runde:i+1, zeitpunkt:r.timestamp||null, name:s.name, wurf1:w[0], wurf2:w[1], wurf3:w[2],
+      summe:w.reduce((a,x)=>a+(x||0),0), shots:s.shots, getraenk:s.shot||null});
+  }));
+  // Auch Personen, die inzwischen aus dem Setup gelöscht wurden, aber noch Einträge haben
+  const namen=[...new Set([...data.personen,...aktiv])];
+  const {avatars, ...rohdaten}=data; // Fotos verlassen das Handy nicht
+  return {abend_key:data.abendKey, datum:abendDatum(),
+    personen:namen.map(n=>({name:n, gast:isGast(n), aktiv:aktiv.has(n)})), eintraege, wuerfe, rohdaten};
+}
+function standVon(){ return sync.stand&&sync.stand.key===data.abendKey?sync.stand:null; }
+function brauchtSync(json){
+  const st=standVon();
+  if(!data.eintraege.length&&!data.hoschnawaRunden.length&&!(st&&st.json)) return false; // leerer Abend
+  return !(st&&st.json===(json||JSON.stringify(abendPaket())));
+}
+/* Vor dem Leeren/Ersetzen: noch nicht übertragenen Abend in den Ausgang legen */
+function abendAufheben(neuerKey){
+  if(!syncEingerichtet()||neuerKey===data.abendKey) return true;
+  const st=standVon();
+  if(!brauchtSync()&&!(st&&st.offen&&st.offen.length)) return true;
+  ausgang.push({paket:abendPaket(), konflikt:st?st.konflikt:null, ersetzen:sync.ersetzen===data.abendKey, offen:[]});
+  if(ausgangSichern()) return true;
+  ausgang.pop(); ausgangSichern();
+  toast("Speicher voll – bitte erst den Abend exportieren");
+  return false;
+}
+
+/* ---- Verbindung ---- */
+async function sbFetch(pfad, opt, token){
+  const ab=new AbortController(), t=setTimeout(()=>ab.abort(),15000);
+  try{
+    const res=await fetch(SB_URL+pfad, Object.assign({}, opt, {signal:ab.signal,
+      headers:Object.assign({apikey:SB_KEY, "Content-Type":"application/json", Authorization:"Bearer "+(token||SB_KEY)}, (opt&&opt.headers)||{})}));
+    const txt=await res.text(); let body=null; try{ body=txt?JSON.parse(txt):null; }catch(e){}
+    if(!res.ok){ const err=new Error((body&&(body.message||body.msg||body.error_description))||("Fehler "+res.status)); err.status=res.status; err.code=body&&body.code; throw err; }
+    return body;
+  } finally { clearTimeout(t); }
+}
+function sessionMerken(b){
+  sync.session={access:b.access_token, refresh:b.refresh_token, bis:Date.now()+(b.expires_in||3600)*1000};
+  syncSichern();
+}
+async function sbToken(neu){
+  if(!sync.session) throw Object.assign(new Error("Nicht angemeldet"),{login:true});
+  if(!neu && Date.now()<sync.session.bis-60000) return sync.session.access;
+  try{
+    sessionMerken(await sbFetch("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:JSON.stringify({refresh_token:sync.session.refresh})}));
+    return sync.session.access;
+  }catch(e){
+    if(e.status>=400&&e.status<500&&e.status!==429&&e.status!==408){ sync.session=null; syncSichern(); throw Object.assign(new Error("Bitte neu anmelden"),{login:true}); }
+    throw e;
+  }
+}
+async function sbApi(pfad,opt){
+  try{ return await sbFetch(pfad,opt,await sbToken()); }
+  catch(e){ if(e.status===401) return await sbFetch(pfad,opt,await sbToken(true)); throw e; }
+}
+function abendSenden(paket,ersetzen){
+  return sbApi("/rest/v1/rpc/kasse_speichern",{method:"POST",body:JSON.stringify({p_daten:paket,p_ersetzen:!!ersetzen})});
+}
+
+/* ---- Ablauf ---- */
+function syncAnstossen(){ clearTimeout(syncTimer); syncTimer=setTimeout(syncJetzt,2500); }
+async function syncJetzt(){
+  clearTimeout(syncTimer);
+  if(!sync.session){ syncAnzeige(); return; }
+  if(syncLaeuft){ syncNochmal=true; return; }
+  syncLaeuft=true; syncNochmal=false; syncAnzeige();
+  try{
+    // 1. Abgeschlossene Abende nachreichen
+    for(const a of ausgang.slice()){
+      if((a.konflikt&&!a.ersetzen)||(a.offen&&a.offen.length)) continue; // wartet auf eine Entscheidung
+      const res=await abendSenden(a.paket,a.ersetzen);
+      if(res.status==="konflikt") a.konflikt=res;
+      else { a.konflikt=null; a.offen=res.offen||[]; if(!a.offen.length) ausgang=ausgang.filter(x=>x!==a); }
+      ausgangSichern();
+    }
+    // 2. Aktueller Abend
+    const paket=abendPaket(), json=JSON.stringify(paket), st=standVon();
+    const ersetzen=sync.ersetzen===paket.abend_key;
+    if(brauchtSync(json) && !(st&&st.konflikt&&!ersetzen&&st.konflikt.datum===paket.datum)){
+      const res=await abendSenden(paket,ersetzen);
+      if(data.abendKey===paket.abend_key){
+        if(res.status==="konflikt") sync.stand={key:paket.abend_key, json:null, konflikt:res, offen:[]};
+        else { sync.stand={key:paket.abend_key, json, konflikt:null, offen:res.offen||[], zeit:Date.now()}; sync.ersetzen=null; }
+        syncSichern();
+      }
+    }
+    syncFehler="";
+  }catch(e){
+    syncFehler=e.login?"":(e.status===404||e.code==="PGRST202")?"Datenbank noch nicht vorbereitet (sync.sql ausführen)":e.status?("Website meldet: "+e.message):"netz";
+  }
+  syncLaeuft=false; syncAnzeige();
+  if(syncNochmal) syncAnstossen();
+}
+/* Abende, bei denen eine Entscheidung nötig ist */
+function syncFragen(){
+  const st=standVon(), out=[];
+  if(st&&st.konflikt&&sync.ersetzen!==data.abendKey) out.push({art:"konflikt",i:-1,k:st.konflikt});
+  ausgang.forEach((a,i)=>{ if(a.konflikt&&!a.ersetzen) out.push({art:"konflikt",i,k:a.konflikt}); });
+  const namen=[...new Set([...(st&&st.offen||[]),...ausgang.flatMap(a=>a.offen||[])])];
+  return {konflikte:out, namen};
+}
+function syncStatus(){
+  const f=syncFragen(), n=ausgang.length;
+  if(!sync.session) return {k:"fehler",text:sync.email?"neu anmelden":"nicht verbunden",aus:!sync.email};
+  if(f.konflikte.length||f.namen.length) return {k:"fehler",text:"Rückfrage"};
+  if(syncFehler&&syncFehler!=="netz") return {k:"fehler",text:"Fehler"};
+  if(syncLaeuft) return {k:"warten",text:"überträgt …"};
+  if(n||brauchtSync()) return {k:"warten",text:syncFehler==="netz"||!navigator.onLine?"wartet auf Netz":"wartet"};
+  return {k:"ok",text:"aktuell"};
+}
+function syncAnzeige(){
+  const b=document.getElementById("syncBtn"); if(!b) return;
+  const s=syncStatus();
+  b.className="syncbtn "+(s.aus?"":s.k); // Im Kopf ist wenig Platz: kurze Texte, ausführlich steht es im Abgleich-Fenster
+  const kurz={"neu anmelden":"Login","wartet auf Netz":"offline","überträgt …":"sendet"};
+  b.querySelector("span").textContent=s.aus?"Website":(kurz[s.text]||s.text);
+  const box=document.getElementById("syncInfo"); if(box) box.innerHTML=syncInfoHtml();
+}
+function syncInfoHtml(){
+  const s=syncStatus(), st=standVon();
+  const zeit=st&&st.zeit?`Zuletzt übertragen: ${new Date(st.zeit).toLocaleString("de-DE",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})}`:"Von diesem Abend wurde noch nichts übertragen.";
+  const farbe=s.k==="ok"?"var(--green)":s.k==="warten"?"var(--amber)":"var(--red)";
+  return `<div class="sh"><span>Status</span><span class="e" style="color:${farbe}">${s.text}</span></div>
+    <div class="sline">${zeit}</div>
+    ${ausgang.length?`<div class="sline">Ältere Abende in der Warteschlange: ${ausgang.length}</div>`:""}
+    ${syncFehler&&syncFehler!=="netz"?`<div class="sline" style="color:var(--red)">${esc(syncFehler)}</div>`:""}`;
+}
+const tagDe=d=>new Date(d+"T12:00").toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"});
+
+function sheetSync(){
+  if(!sync.session){
+    openSheet(head("Website-Abgleich")+`
+      <p class="hint" style="margin:0 0 14px">Einmal mit deinem Admin-Login der Website anmelden. Danach landet jeder Abend von selbst dort, auch nachträglich, wenn gerade kein Netz da ist.</p>
+      <form onsubmit="syncLogin(event)">
+        <div class="fg"><label>E-Mail</label><input class="tinput" id="sy_mail" type="email" autocomplete="username" autocapitalize="off" value="${esc(sync.email||"")}" required></div>
+        <div class="fg"><label>Passwort</label><input class="tinput" id="sy_pw" type="password" autocomplete="current-password" required></div>
+        <button class="btn full" id="sy_btn">Anmelden</button>
+      </form>`);
+    return;
+  }
+  const f=syncFragen();
+  const konflikte=f.konflikte.map(x=>`<div class="scard" style="border-color:var(--red)">
+      <div class="sh"><span>${tagDe(x.k.datum)} ist schon belegt</span></div>
+      <div class="sline">Auf der Website liegt an dem Tag bereits ein Kasse-Abend mit ${x.k.eintraege} Einträgen.</div>
+      <button class="btn danger full" style="margin-top:10px" onclick="syncErsetzen(${x.i})">Durch diesen Abend ersetzen</button>
+      ${x.i>=0?`<button class="btn ghost full" style="margin-top:8px" onclick="syncVerwerfen(${x.i})">Nicht übertragen</button>`:`<p class="hint">Oder unten ein anderes Datum wählen.</p>`}
+    </div>`).join("");
+  const namen=f.namen.length?`<h2>Wer ist das auf der Website?</h2><div id="syNamen"><p class="hint">Lade Mitglieder …</p></div>`:"";
+  openSheet(head("Website-Abgleich")+`
+    <div class="scard" id="syncInfo">${syncInfoHtml()}</div>
+    ${konflikte}${namen}
+    <div class="fg" style="margin-top:14px"><label>Datum dieses Abends</label><input class="tinput" type="date" value="${abendDatum()}" onchange="setAbendDatum(this.value)"></div>
+    <div class="stack">
+      <button class="btn full" onclick="syncJetzt()">Jetzt übertragen</button>
+      <button class="btn full ghost" onclick="syncLogout()">Abmelden (${esc(sync.email)})</button>
+    </div>`);
+  if(f.namen.length) syncNamenLaden(f.namen);
+}
+async function syncLogin(ev){
+  ev.preventDefault();
+  const mail=val("sy_mail").trim(), b=document.getElementById("sy_btn"); b.disabled=true; b.textContent="Anmelden …";
+  try{
+    sessionMerken(await sbFetch("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:mail,password:val("sy_pw")})}));
+    sync.email=mail; syncSichern(); toast("Verbunden");
+    await syncJetzt(); render(); sheetSync();
+  }catch(e){
+    b.disabled=false; b.textContent="Anmelden";
+    toast(e.status===400?"E-Mail oder Passwort falsch":e.status?e.message:"Kein Netz");
+  }
+}
+function syncLogout(){
+  askConfirm("Abmelden? Neue Abende werden dann nicht mehr übertragen."+(ausgang.length?" Wartende Abende bleiben gespeichert.":""),()=>{
+    sync.session=null; if(!ausgang.length) sync.email=""; syncSichern(); render(); closeSheet();
+  },"Abmelden");
+}
+function setAbendDatum(v){ if(!v) return; data.abendDatum=v; save(); syncJetzt().then(()=>{ if(document.getElementById("syncInfo")) sheetSync(); }); }
+async function syncErsetzen(i){
+  if(i<0) sync.ersetzen=data.abendKey; else { ausgang[i].ersetzen=true; ausgangSichern(); }
+  syncSichern(); await syncJetzt(); render(); sheetSync();
+}
+function syncVerwerfen(i){ askConfirm("Diesen Abend nicht auf die Website übertragen? Er wird endgültig verworfen.",()=>{ ausgang.splice(i,1); ausgangSichern(); render(); sheetSync(); },"Verwerfen"); }
+async function syncNamenLaden(namen){
+  try{ mitgliederListe=await sbApi("/rest/v1/mitglieder?select=id,name,spitzname,ist_gast&order=name",{}); }
+  catch(e){ const b=document.getElementById("syNamen"); if(b) b.innerHTML=`<p class="hint">Mitglieder konnten nicht geladen werden (kein Netz?).</p>`; return; }
+  const b=document.getElementById("syNamen"); if(!b) return;
+  const o=mitgliederListe.map(m=>`<option value="${m.id}">${esc(m.spitzname||m.name)}${m.ist_gast?" (Gast)":""}</option>`).join("");
+  b.innerHTML=namen.map((n,i)=>`<div class="fg"><label>${esc(n)}</label><select data-name="${esc(n)}"><option value="">– wählen –</option>${o}<option value="ignorieren">Nicht übernehmen</option></select></div>`).join("")
+    +`<button class="btn full" onclick="syncNamenSpeichern()">Zuordnung merken</button>`;
+}
+async function syncNamenSpeichern(){
+  const zeilen=[...document.querySelectorAll("#syNamen select")].filter(x=>x.value)
+    .map(x=>({name:x.dataset.name.trim().toLowerCase(), mitglied_id:x.value==="ignorieren"?null:x.value}));
+  if(!zeilen.length) return toast("Noch nichts ausgewählt");
+  try{
+    await sbApi("/rest/v1/kasse_namen?on_conflict=name",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify(zeilen)});
+  }catch(e){ return toast(e.status?e.message:"Kein Netz"); }
+  // Betroffene Abende mit der neuen Zuordnung noch einmal schicken
+  if(standVon()&&sync.stand.offen.length) sync.stand.json=null;
+  ausgang.forEach(a=>{ a.offen=[]; });
+  ausgangSichern(); syncSichern();
+  await syncJetzt(); render(); sheetSync();
+}
+async function syncStart(){
+  // Warteschlange notfalls aus dem IndexedDB-Spiegel holen
+  if(localStorage.getItem(AUSGANG_KEY)==null){ const j=await idbGet("ausgang"); if(j){ try{ ausgang=JSON.parse(j)||[]; ausgangSichern(); }catch(e){} } }
+  window.addEventListener("online",()=>syncJetzt());
+  window.addEventListener("offline",syncAnzeige);
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"){ syncJetzt(); if(view==="aktionen") render(); } });
+  setInterval(()=>{ if(document.visibilityState==="visible"&&sync.session&&(ausgang.length||brauchtSync())) syncJetzt(); },30000);
+  syncJetzt();
 }
 
 /* ---------- UI ---------- */
@@ -1526,7 +1739,13 @@ function partyBlast(){
 }
 
 render();
-initStorage();
+initStorage().then(syncStart);
+
+/* ---------- Offline-Start ---------- */
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+  navigator.serviceWorker.addEventListener("message",e=>{ if(e.data==="neue-version") toast("Update geladen – aktiv beim nächsten Öffnen"); });
+}
 </script>
 </body>
 </html>
