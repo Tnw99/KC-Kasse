@@ -192,6 +192,15 @@
   svg.t line{stroke:var(--chalk); stroke-width:2.4; stroke-linecap:round}
   svg.t line.cross{stroke:var(--amber)}
 
+  /* HoSchnaWa-Foto: absichtlich aufdringlich, bis es abgehakt ist */
+  .fotohinweis{display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--red); color:#1d0d08;
+    animation:fotopuls 1.1s ease-in-out infinite}
+  .fotohinweis .txt{flex:1; font-weight:800; font-size:1rem; line-height:1.25}
+  .fotohinweis .txt small{display:block; font-weight:600; font-size:.78rem; margin-top:2px}
+  .fotohinweis button{background:#1d0d08; color:var(--chalk); border:0; border-radius:12px; padding:0 16px; min-height:46px;
+    font-family:inherit; font-weight:800; font-size:.92rem; white-space:nowrap}
+  @keyframes fotopuls{50%{background:var(--amber)}}
+
   /* Aufklappbare Bereiche */
   .klapp{background:var(--bg2); border:1px solid var(--line); border-radius:var(--r); margin-bottom:12px}
   .klapp summary{list-style:none; cursor:pointer; padding:15px 16px; font-weight:700; display:flex; align-items:center; gap:8px}
@@ -287,6 +296,7 @@
   <button class="iconbtn" id="undoBtn" onclick="undo()">↩︎</button>
 </header>
 
+<div id="fotoHinweis"></div>
 <main id="main"></main>
 
 <div id="savewarn" style="display:none; position:fixed; top:calc(env(safe-area-inset-top) + 68px); left:16px; right:16px; z-index:70;
@@ -353,6 +363,8 @@ function migrGast(o){
   if(!Array.isArray(o.hoschnawaRunden)) o.hoschnawaRunden=[]; // alte Würfe bleiben erhalten
   // Kennung des Abends: daran erkennt die Website, welcher Abend aktualisiert wird
   if(!o.abendKey) o.abendKey=neuerAbendKey();
+  // HoSchnaWa-Foto: bei einem schon laufenden Abend nicht nachträglich nerven
+  if(typeof o.fotoGemacht!=="boolean") o.fotoGemacht=!!(o.eintraege&&o.eintraege.length);
   if(o.abendDatum===undefined) o.abendDatum=null; // null = Datum aus dem ersten Eintrag
   return o;
 }
@@ -360,7 +372,7 @@ function seed(){
   return {
     personen:["Jerry","Luiz","Mats","Flo"], gaeste:[], avatars:{}, bierKasse:3,
     gastRegeln:{ eigene:false, freibier:3, frei:[] },
-    anwesend:["Jerry","Luiz","Mats","Flo"], ohnePreise:false, hoschnawaRunden:[], abendKey:neuerAbendKey(), abendDatum:null,
+    anwesend:["Jerry","Luiz","Mats","Flo"], ohnePreise:false, hoschnawaRunden:[], abendKey:neuerAbendKey(), abendDatum:null, fotoGemacht:false,
     getraenke:[
       {name:"Jägermeister",preis:2.00,vol:35,ml:20},{name:"Klopfer",preis:1.50,vol:15,ml:20},{name:"Tequila",preis:2.50,vol:38,ml:20},
       {name:"Vodka",preis:2.00,vol:40,ml:20},{name:"Obstler",preis:1.80,vol:40,ml:20},{name:"Ouzo",preis:2.20,vol:37,ml:20},
@@ -647,7 +659,15 @@ function render(){
   const m=document.getElementById("main");
   m.innerHTML = view==="aktionen"?vAktionen(): view==="fuenfer"?vFuenfer(): view==="kasse"?vKasse(): vSetup();
   syncAnzeige();
+  fotoAnzeige();
 }
+/* Erinnerung an das Tafelfoto nach HoSchnaWa: auf jedem Tab sichtbar, bis sie abgehakt ist */
+function fotoAnzeige(){
+  document.getElementById("fotoHinweis").innerHTML=data.fotoGemacht?"":`<div class="fotohinweis">
+    <div class="txt">📸 HoSchnaWa: Foto machen!<small>Bevor die Tafel gewischt wird</small></div>
+    <button onclick="fotoAbhaken()">Erledigt ✓</button></div>`;
+}
+function fotoAbhaken(){ askConfirm("Tafel fotografiert? Der Hinweis kommt erst beim nächsten Abend wieder.",()=>{ data.fotoGemacht=true; save(); render(); },"Ja, erledigt"); }
 
 /* Aufklappbare Bereiche: merkt sich, was offen ist, auch wenn neu gezeichnet wird */
 const auf={};
@@ -1235,7 +1255,7 @@ function resetAbend(){
     if(!abendAufheben()) return;
     idbPut("pre-change",JSON.stringify(data));
     data.eintraege=[]; data.fuenferSpiel=[]; data.hoschnawaRunden=[]; data.anwesend=data.personen.slice();
-    data.abendKey=neuerAbendKey(); data.abendDatum=null;
+    data.abendKey=neuerAbendKey(); data.abendDatum=null; data.fotoGemacht=false;
     undoStack=[]; auf.da=true; save(); setView("aktionen"); toast("Neuer Abend gestartet");
   }, "Starten");
 }
